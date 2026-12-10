@@ -11,19 +11,21 @@ on:
 jobs:
   generate-diagrams:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
       - name: Set up Java
-        uses: actions/setup-java@v2
+        uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
 
       - name: Install PlantUML
-        run: sudo apt-get install plantuml
+        run: sudo apt-get update && sudo apt-get install -y plantuml
 
       - name: Generate Diagrams
         run: |
@@ -32,11 +34,9 @@ jobs:
           plantuml diagrams/component/*.puml
           plantuml diagrams/code/*.puml
 
-      - name: Commit Diagrams
+      - name: Commit and push diagrams
         run: |
-          git config --local user.email "github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "github-actions[bot]"
-          git add diagrams/**/*.png
-          git commit -m "Automated diagram generation"
-          git push origin main
-        if: success()
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@https://github.com"
+          git add diagrams/
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Auto-generate PlantUML diagrams" && git push)
